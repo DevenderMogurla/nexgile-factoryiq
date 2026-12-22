@@ -29,3 +29,26 @@ coverage/
 # OS
 .DS_Store
 Thumbs.db
+# Python
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# Angular
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+
+T
+
+X
+^X
+
