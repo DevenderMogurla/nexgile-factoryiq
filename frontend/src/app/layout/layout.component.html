@@ -1,0 +1,138 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav mode="side" [opened]="sidenavOpen()" class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <mat-icon>precision_manufacturing</mat-icon>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">Nexgile <strong>FactoryIQ</strong></span>
+        <span class="brand-sub">Excellence Portal</span>
+      </div>
+    </div>
+
+    <div class="scope-pill" *ngIf="auth.user() as u">
+      <span class="scope-dot" [class.customer]="u.role === 'customer'"></span>
+      <span class="scope-label">
+        {{ u.role === 'customer' ? (u.customer_name || 'Customer View') : 'Global Manufacturing Ops' }}
+      </span>
+    </div>
+
+    <nav class="nav-list">
+      <a
+        *ngFor="let item of navItems()"
+        class="nav-item"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+      >
+        <mat-icon>{{ item.icon }}</mat-icon>
+        <span>{{ item.label }}</span>
+        <span class="nav-badge" *ngIf="item.route === '/notifications' && api.unreadCount() > 0">
+          {{ api.unreadCount() }}
+        </span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="footer-meta">SQLite SQL Engine · Pure API</div>
+      <div class="footer-meta muted">Role: {{ auth.role() | uppercase }}</div>
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="main-area">
+    <header class="topbar">
+      <button mat-icon-button (click)="toggleSidenav()" matTooltip="Toggle navigation">
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <!-- Global UNION SQL Search -->
+      <div class="global-search">
+        <mat-icon class="search-icon">search</mat-icon>
+        <input
+          type="text"
+          placeholder="Search projects, docs, shipments, NCRs, RMAs..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchChange($event)"
+          (focus)="searchQuery().trim().length >= 2 && searchOpen.set(true)"
+          (blur)="closeSearchDelayed()"
+        />
+        <button *ngIf="searchQuery()" class="clear-btn" (click)="clearSearch()" type="button">
+          <mat-icon>close</mat-icon>
+        </button>
+
+        <div class="search-dropdown" *ngIf="searchOpen()">
+          <div class="search-status" *ngIf="searching()">Searching across portal...</div>
+          <div class="search-status" *ngIf="!searching() && searchResults().length === 0">
+            No matching records for "{{ searchQuery() }}".
+          </div>
+          <button
+            type="button"
+            class="search-result-row"
+            *ngFor="let res of searchResults()"
+            (mousedown)="openResult(res)"
+          >
+            <mat-icon class="res-icon">{{ entityIcon(res.entity_type) }}</mat-icon>
+            <div class="res-body">
+              <div class="res-top">
+                <span class="res-code mono">{{ res.ref_code }}</span>
+                <span class="res-type">{{ res.entity_type | uppercase }}</span>
+              </div>
+              <div class="res-title">{{ res.title }}</div>
+              <div class="res-sub">{{ res.subtitle }}</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button
+          mat-icon-button
+          routerLink="/notifications"
+          matTooltip="Notifications"
+          class="bell-btn"
+        >
+          <mat-icon
+            [matBadge]="api.unreadCount() > 0 ? api.unreadCount() : null"
+            matBadgeColor="warn"
+            matBadgeSize="small"
+            aria-hidden="false"
+          >
+            notifications
+          </mat-icon>
+        </button>
+
+        <button class="user-trigger" [matMenuTriggerFor]="userMenu" *ngIf="auth.user() as u">
+          <div class="avatar">{{ userInitials() }}</div>
+          <div class="user-meta">
+            <span class="user-name">{{ u.full_name }}</span>
+            <span class="user-role">{{ u.role | titlecase }}</span>
+          </div>
+          <mat-icon class="caret">expand_more</mat-icon>
+        </button>
+
+        <mat-menu #userMenu="matMenu" xPosition="before">
+          <div class="menu-header" *ngIf="auth.user() as u">
+            <div class="fw-700">{{ u.full_name }}</div>
+            <div class="text-muted" style="font-size: 12px">{{ u.email }}</div>
+            <span class="badge blue" style="margin-top: 6px">{{ u.role | uppercase }}</span>
+            <div class="text-muted" style="font-size: 11.5px; margin-top: 4px" *ngIf="u.customer_name">
+              Scope: {{ u.customer_name }}
+            </div>
+          </div>
+          <mat-divider></mat-divider>
+          <button mat-menu-item routerLink="/notifications">
+            <mat-icon>notifications</mat-icon>
+            <span>Alerts ({{ api.unreadCount() }})</span>
+          </button>
+          <button mat-menu-item (click)="auth.logout()">
+            <mat-icon>logout</mat-icon>
+            <span>Sign out</span>
+          </button>
+        </mat-menu>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
